@@ -3,34 +3,57 @@
 namespace App\Http\Controllers;
 
 use App\Models\Item;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ItemController extends Controller
 {
-    // TODO: implement the five REST actions per the README contract.
+    // The "Item $item" parameters use route model binding: Laravel finds the item
+    // by the id in the URL and answers 404 by itself when it does not exist.
 
-    public function index()
+    // GET /api/items
+    public function index(): JsonResponse
     {
-        return response()->json(['error' => 'not implemented'], 501);
+        return response()->json(['data' => Item::orderBy('id')->get()]);
     }
 
-    public function store(Request $request)
+    // POST /api/items
+    public function store(Request $request): JsonResponse
     {
-        return response()->json(['error' => 'not implemented'], 501);
+        $item = Item::create($this->validateItem($request));
+
+        return response()->json(['data' => $item], 201);
     }
 
-    public function show(string $id)
+    // GET /api/items/{item}
+    public function show(Item $item): JsonResponse
     {
-        return response()->json(['error' => 'not implemented'], 501);
+        return response()->json(['data' => $item]);
     }
 
-    public function update(Request $request, string $id)
+    // PUT /api/items/{item}
+    public function update(Request $request, Item $item): JsonResponse
     {
-        return response()->json(['error' => 'not implemented'], 501);
+        $item->update($this->validateItem($request));
+
+        return response()->json(['data' => $item]);
     }
 
-    public function destroy(string $id)
+    // DELETE /api/items/{item}
+    public function destroy(Item $item): JsonResponse
     {
-        return response()->json(['error' => 'not implemented'], 501);
+        $item->delete();
+
+        return response()->json(['message' => 'Item deleted']);
+    }
+
+    // Shared by store and update. When a rule fails, Laravel answers 422 with the errors.
+    private function validateItem(Request $request): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'price' => ['required', 'numeric', 'min:0'],
+            'stock' => ['sometimes', 'integer', 'min:0'],
+        ]);
     }
 }
